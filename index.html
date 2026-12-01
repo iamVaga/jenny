@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JENNY | Revenue verification</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/ui.js"></script>
+</head>
+<body class="app">
+<a href="#main" class="skip-link">Skip to content</a>
+<aside class="sidebar">
+  <a class="brand" href="#overview"><b aria-hidden="true">J</b><span>Jenny</span></a>
+  <nav aria-label="Workspace">
+    <div class="nav-group"><p>Workspace</p>
+      <a href="#overview" aria-current="location"><i class="nav-icon nav-overview" aria-hidden="true"></i> Overview</a>
+      <a href="#guided"><i class="nav-icon nav-import" aria-hidden="true"></i> Guided import</a>
+      <a href="#data"><i class="nav-icon" aria-hidden="true"></i> Data room</a>
+      <a href="#history"><i class="nav-icon nav-history" aria-hidden="true"></i> Snapshot history</a>
+    </div>
+    <div class="nav-group"><p>Verification</p>
+      <a href="#tests"><i class="nav-icon nav-check" aria-hidden="true"></i> Financial tests</a>
+      <a href="#evidence"><i class="nav-icon nav-evidence" aria-hidden="true"></i> Evidence explorer</a>
+      <a href="#reconciliation"><i class="nav-icon" aria-hidden="true"></i> Reconciliation</a>
+      <a href="#retention"><i class="nav-icon nav-revenue" aria-hidden="true"></i> Revenue &amp; retention</a>
+      <a href="#studio"><i class="nav-icon nav-studio" aria-hidden="true"></i> Rule studio</a>
+    </div>
+    <div class="nav-group"><p>Monitoring</p>
+      <a href="#monitoring"><i class="nav-icon nav-history" aria-hidden="true"></i> Continuous testing</a>
+      <a href="#integrations"><i class="nav-icon nav-import" aria-hidden="true"></i> Integrations</a>
+      <a href="#stripe"><i class="nav-icon nav-revenue" aria-hidden="true"></i> Stripe polling</a>
+      <a href="#thesis"><i class="nav-icon nav-check" aria-hidden="true"></i> Investment thesis</a>
+      <a href="#scenario"><i class="nav-icon" aria-hidden="true"></i> Scenario lab</a>
+    </div>
+  </nav>
+  <a class="sidebar-account" href="/login"><span class="account-mark" aria-hidden="true">↗</span> Session access</a>
+</aside>
+<main id="main">
+  <header class="workspace-bar" id="overview">
+    <div class="breadcrumbs"><span>Workspace</span><span aria-hidden="true">/</span><strong id="active-workspace">Overview</strong></div>
+    <a href="#history" class="snapshot-context" id="active-snapshot">No snapshot selected</a>
+  </header>
+  <div class="workspace-content">
+  <header class="page-intro">
+    <div><h1>Revenue verification</h1><p>Reconstruct recurring revenue and trace discrepancies back to source records.</p></div>
+    <div class="actions"><button id="overview-demo" type="button" class="secondary">Explore synthetic data</button><a href="#guided" class="primary button-link">Import data <span aria-hidden="true">↗</span></a></div>
+  </header>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <section class="grid" id="metrics" aria-label="Metrics">
+    <div class="metric"><span>Reconstructed ARR</span><strong>—</strong></div>
+    <div class="metric"><span>Reconstructed MRR</span><strong>—</strong></div>
+    <div class="metric"><span>Top customer share</span><strong>—</strong></div>
+    <div class="metric"><span>Checks with exceptions</span><strong>—</strong></div>
+  </section>
+  <div class="overview-panels">
+    <section class="comparison-panel" aria-labelledby="arr-comparison-title">
+      <h2 id="arr-comparison-title">ARR comparison</h2>
+      <div id="arr-comparison" class="comparison-content"><p>Import a subscription file or explore the synthetic dataset to compare reported and reconstructed ARR.</p></div>
+    </section>
+    <section class="checks-panel" aria-labelledby="checks-preview-title">
+      <h2 id="checks-preview-title">Verification results</h2>
+      <div id="checks-preview"><p>Results appear after you select a snapshot.</p></div>
+      <a href="#tests" class="text-link">Open financial tests <span aria-hidden="true">→</span></a>
+    </section>
+  </div>
+  <section id="data">
+    <h2>Data room</h2>
+    <p>Upload a subscription CSV or load a synthetic example. Each upload runs the financial checks and preserves a snapshot.</p>
+    <div class="actions"><button type="button" id="baseline">Load synthetic baseline</button><button type="button" id="revision">Load synthetic revision</button><button type="button" id="investigation">Load ARR investigation</button><button type="button" id="corrected">Load revised evidence</button></div>
+    <form id="upload">
+      <label>Workspace<input name="workspace" required maxlength="100"></label>
+      <label>As-of date<input name="as_of" type="date" required></label>
+      <label>Reported ARR<input name="reported" type="number" step="0.01" min="0"></label>
+      <label>Concentration limit (%)<input name="concentration" type="number" min="0" max="100" value="25" required></label>
+      <label>Subscription CSV<input name="file" type="file" accept=".csv,text/csv" required></label>
+      <details class="wide"><summary>Column mapping</summary><p id="headers">Select a CSV to preview its header.</p><div id="mapping"></div></details>
+      <details class="wide"><summary>Reporting period and additional financial sources</summary>
+        <div id="source-inputs">
+          <label>Run extended checks<select name="extended_checks"><option value="no">No</option><option value="yes">Yes</option></select></label>
+          <label>Period start<input name="period_start" type="date"></label>
+          <label>Period end (exclusive)<input name="period_end" type="date"></label>
+          <label>Amount tolerance<input name="materiality" type="number" min="0" step="0.01" value="0.01"></label>
+          <label>Settlement window (days)<input name="settlement_days" type="number" min="0" max="90" value="3"></label>
+        </div>
+        <p>Set both period dates to use cross-source verification. Upload a header-only file when the ledger was checked and contains zero records.</p>
+      </details>
+      <div class="wide"><button class="primary">Import and verify</button></div>
+    </form>
+  </section>
+  <section id="reconciliation"><h2>Cross-source reconciliation</h2><div id="ledger"><p>Select a reporting-period snapshot.</p></div></section>
+  <section id="retention"><h2>Revenue and retention</h2><div id="bridge"><p>Select a reporting-period snapshot.</p></div></section>
+  <section id="tests"><h2>Financial tests</h2><label>Filter tests<select id="test-filter"><option value="">All results</option><option>FAIL</option><option>INSUFFICIENT_EVIDENCE</option><option>PASS</option><option>NOT_APPLICABLE</option><option>ERROR</option></select></label><div id="results"><p>Import a snapshot to see financial tests and source evidence.</p></div><div id="exports" class="actions"></div></section>
+  <section id="history"><h2>Snapshot history</h2><div id="changes"></div><div id="snapshots" class="actions"></div><div id="financial-timeline"></div></section>
+  <section id="evidence"><h2>Evidence explorer</h2><button type="button" id="arr-evidence">Trace reconstructed ARR</button>
+    <div id="evidence-tree"></div>
+    <h3>Customer identity history</h3><button type="button" id="identity-history">View identity history</button>
+    <div id="identity-log"></div></section>
+  <section id="studio"><h2>JENNY Studio</h2><p>Select a workspace snapshot to design and preview financial rules.</p>
+    <form id="studio-form">
+      <label>Library<input name="library" value="Revenue diligence" required></label>
+      <label>Rule name<input name="name" required></label>
+      <label>Description<input name="description" required></label>
+      <label>Financial metric<select name="metric"><option value="concentration">Customer concentration</option><option value="arr">ARR</option><option value="mrr">MRR</option><option value="nrr">Net revenue retention</option><option value="grr">Gross revenue retention</option><option value="customer_churn">Customer churn</option><option value="revenue_churn">Revenue churn</option><option value="collection_rate">Cash collection rate</option><option value="overdue_receivables">Overdue receivables</option></select></label>
+      <label>Flag when<select name="operator"><option value="gt">Greater than</option><option value="lt">Less than</option><option value="eq">Equal to</option><option value="between">Between</option><option value="pct_change">Percentage increase above</option></select></label>
+      <label>Threshold<input name="threshold" type="number" step="any" required></label>
+      <label>Upper bound<input name="upper" type="number" step="any"></label>
+      <label>Unit<select name="unit"><option value="percent">Percent</option><option value="currency">Currency</option></select></label>
+      <label>Currency<input name="currency" maxlength="3"></label>
+      <label>Materiality<input name="materiality" type="number" min="0" step="any" value="0"></label>
+      <label>Reporting period<select name="period"><option value="any">Any</option><option value="monthly">Calendar month</option></select></label>
+      <label>Exclusion<select name="exclusion"><option value="none">None</option><option value="zero_value">Zero metric value</option></select></label>
+      <label>Severity<select name="severity"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select></label>
+      <label>Frequency<select name="frequency"><option value="each_snapshot">New snapshot and scheduled retest</option><option value="manual">Preview only</option></select></label>
+      <label>Maximum age in days (0 disables)<input name="max_age_days" type="number" value="0" min="0" max="3650"></label>
+      <label>Require finding review<input name="review_required" type="checkbox" checked></label>
+      <div class="wide actions"><button>Save draft</button><button type="button" id="studio-preview">Backtest</button>
+        <button type="button" id="studio-refresh">Refresh library</button></div>
+    </form>
+    <form id="studio-compile"><label>Rule instruction<input name="instruction" placeholder="Flag customer concentration above 15 percent" required></label><button>Interpret instruction</button></form>
+    <p id="studio-result" aria-live="polite"></p><div id="studio-library"></div>
+  </section>
+  <section id="stripe"><h2>Stripe polling</h2>
+    <form id="stripe-form">
+      <label>Workspace<input name="workspace" value="Synthetic Stripe sandbox" required></label>
+      <label>Source<select name="mode"><option value="fixture">Synthetic Stripe fixture</option><option value="sandbox">Stripe test mode</option></select></label>
+      <label>Poll interval in minutes<input name="minutes" type="number" value="5" min="0" max="10080" required></label>
+      <label>Claimed ARR<input name="reported" type="number" value="6800" min="0" step=".01"></label>
+      <div class="wide actions"><button>Save connection</button><button type="button" id="stripe-sync">Sync now</button>
+        <button type="button" id="stripe-event">Queue synthetic payout event</button>
+        <button type="button" id="stripe-status">Refresh sync history</button><button type="button" id="stripe-disconnect">Disconnect Stripe</button></div>
+    </form><div id="stripe-state" aria-live="polite"></div></section>
+  <section id="integrations"><h2>CRM integrations</h2>
+    <p>Verify agreements against billing. CRM opportunity amounts do not contribute to ARR.</p>
+    <div class="actions provider-cards" aria-label="CRM providers">
+      <button type="button" class="provider-card" data-provider="hubspot"><strong>HubSpot</strong><span>Companies and deals</span></button>
+      <button type="button" class="provider-card" data-provider="salesforce"><strong>Salesforce</strong><span>Accounts and opportunities</span></button>
+      <div class="provider-card"><strong>QuickBooks</strong><span>Pending verification of Stripe and both CRM providers</span></div>
+    </div>
+    <form id="crm-form">
+      <label>CRM provider<select name="provider"><option value="hubspot">HubSpot</option><option value="salesforce">Salesforce</option></select></label>
+      <label>Connection mode<select name="mode"><option value="fixture">Synthetic API fixture</option><option value="sandbox">Authorized test account</option></select></label>
+      <label>Synthetic profile<select name="profile"><option>Freshworks</option><option>Postman</option><option>Notion</option><option>Amplitude</option><option>HubSpot</option><option>Slack</option><option>Calendly</option><option>Linear</option></select></label>
+      <label>CRM workspace<input name="workspace" value="CRM fixture Freshworks" required></label>
+      <label>CRM poll interval (minutes)<input name="minutes" type="number" min="0" max="10080" value="5" required></label>
+      <div class="wide actions"><button class="primary">Save CRM connection</button><button type="button" id="crm-sync">Sync CRM now</button>
+        <button type="button" id="crm-event">Queue synthetic agreement change</button><button type="button" id="crm-status">Refresh CRM status</button>
+        <button type="button" id="crm-disconnect">Disconnect CRM</button></div>
+    </form><div id="crm-state" aria-live="polite"></div>
+  </section>
+  <section id="guided"><h2>Guided financial import</h2>
+    <p>Inspect the file, map its columns, and preview the normalized records before creating a snapshot.</p>
+    <form id="guided-source">
+      <label>Financial source<select name="kind"><option value="subscriptions">Subscriptions</option></select></label>
+      <label>CSV or XLSX file<input name="file" type="file" accept=".csv,.xlsx" required></label>
+      <label>Worksheet<select name="worksheet"><option value="">CSV</option></select></label>
+      <label>Date format<select name="date_format"><option value="iso">YYYY-MM-DD</option><option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option></select></label>
+      <label>Decimal convention<select name="number_format"><option value="dot">1,234.56</option><option value="comma">1.234,56</option></select></label>
+      <label><span>Convert debit-style credits or refunds to positive magnitudes</span><input name="negative_magnitudes" type="checkbox"></label>
+      <label>Column mapping JSON<textarea name="mapping" rows="3" placeholder='{"id":"Subscription ID"}'></textarea></label>
+      <div class="wide actions"><button type="button" id="inspect-import">Inspect file</button><button>Validate preview</button>
+        <button type="button" id="save-template">Save mapping for this source</button><button type="button" id="load-template">Load saved mapping</button></div>
+    </form>
+    <p id="guided-headers"></p><div id="guided-preview"></div>
+    <form id="guided-commit">
+      <label>Workspace<input name="workspace" required maxlength="100"></label>
+      <label>Cutoff<input name="as_of" required type="date"></label>
+      <label>Period start<input name="period_start" required type="date"></label>
+      <label>Period end (exclusive)<input name="period_end" required type="date"></label>
+      <label>Claimed ARR (optional)<input name="reported" type="number" min="0" step=".01"></label>
+      <div class="wide"><p id="approved-sources">No sources approved.</p><button class="primary">Create snapshot from approved sources</button></div>
+    </form>
+  </section>
+  <section id="thesis"><h2>Investment thesis</h2>
+    <form id="thesis-form">
+      <label>Assumption<select name="metric"><option value="arr_growth">Minimum ARR growth (%)</option>
+        <option value="nrr">Minimum NRR (%)</option><option value="concentration">Maximum concentration (%)</option>
+        <option value="collection_rate">Minimum collection rate (%)</option>
+        <option value="overdue_receivables">Maximum overdue receivables</option></select></label>
+      <label>Threshold<input name="threshold" type="number" step="any" required></label>
+      <div class="wide"><button>Approve assumption at selected snapshot</button></div>
+    </form><div id="thesis-history"></div></section>
+  <section id="monitoring"><h2>Continuous testing</h2><div id="freshness"></div>
+    <form id="scheduler"><label>Retest interval in minutes (0 disables)<input name="minutes" type="number" min="0" max="10080" value="60" required></label><div class="wide"><button>Save schedule</button></div></form>
+    <div id="activity"></div>
+  </section>
+  <section id="scenario"><h2>Scenario lab</h2>
+    <p>Model the impact of ARR loss at a fixed valuation multiple.</p>
+    <form id="stress"><label>ARR loss (%)<input name="churn" type="number" min="0" max="100" value="10" step="any" required></label>
+      <label>ARR multiple<input name="multiple" type="number" min="0" max="1000" value="5" step="any" required></label>
+      <label>Valuation floor<input name="threshold" type="number" min="0" value="20000" step="any" required></label>
+      <div class="wide"><button class="primary">Calculate scenario</button></div>
+    </form><p id="stress-result"></p>
+  </section>
+  </div>
+</main>
+</body>
+</html>

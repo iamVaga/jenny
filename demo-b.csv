@@ -1,0 +1,5 @@
+id,customer,amount,currency,interval,start,end,kind,reported_active
+S01,Oak,2000,USD,monthly,2025-01-01,,recurring,yes
+S02,North,18000,USD,annual,2025-01-01,2026-11-01,recurring,yes
+S03,Wren,1000,USD,monthly,2025-01-01,,recurring,yes
+S04,Pine,3000,USD,monthly,2026-11-01,,one_time,yes

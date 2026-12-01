@@ -1,9 +1,5 @@
 __pycache__/
-.pytest_cache/
-*.egg-info/
-.venv/
-outputs/
-
-.hypothesis/
-build/
-dist/
+*.sqlite3*
+.env
+.jenny-test-tools/
+.jenny-report-deps/
