@@ -75,15 +75,52 @@ async function main() {
       await page.setViewportSize({width: 1440, height: 900});
     }
     await page.getByRole("link", {name: "Research Lab"}).click();
+    await page.evaluate(async () => {
+      await Promise.all([document.fonts.load('14px Geist'), document.fonts.load('italic 50px Newsreader'),
+        document.fonts.load('50px Newsreader'), document.fonts.load('12px "Geist Mono"')]);
+    });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("DOM.enable");
+    await cdp.send("CSS.enable");
+    const {root} = await cdp.send("DOM.getDocument");
+    async function renderedFont(selector, expected) {
+      const {nodeId} = await cdp.send("DOM.querySelector", {nodeId: root.nodeId, selector});
+      const {fonts} = await cdp.send("CSS.getPlatformFontsForNode", {nodeId});
+      assert.ok(fonts.some(font => font.isCustomFont && font.familyName.includes(expected) && font.glyphCount),
+        `${selector} did not render ${expected}: ${JSON.stringify(fonts)}`);
+      return fonts;
+    }
+    const upright = await renderedFont("#research-title span", "Newsreader");
+    const italic = await renderedFont("#research-title em", "Newsreader");
+    assert.notEqual(upright[0].postScriptName, italic[0].postScriptName);
+    console.log("Chrome rendered", upright[0].postScriptName, "and", italic[0].postScriptName);
+    await page.locator("#research-question").focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "research-workspace");
     await page.locator("#research-question").fill("Is the reported ARR accurate?");
     await page.locator("#research-submit").click();
     await page.locator("#research-result").getByText(/Expected 3000.00 · Observed 2400.00/).waitFor();
+    await renderedFont(".research-finding h4", "Geist");
+    await renderedFont(".research-meta", "Geist Mono");
     await page.locator("#research-result summary").getByText(/tool calls/).click();
     await page.locator("#research-result").getByText(/run checks · COMPLETE/).waitFor();
     if (process.env.JENNY_SCREENSHOTS) {
       await page.locator("#research").screenshot({path: join(process.env.JENNY_SCREENSHOTS, "research-lab.png")});
     }
-    await page.locator("#research-result summary").getByText(/verified references/).first().click();
+    for (const width of [1440, 1280, 390]) {
+      await page.setViewportSize({width, height: 900});
+      assert.equal(await page.locator("#research-title").evaluate(node => getComputedStyle(node).fontSize),
+        width === 390 ? "42px" : "64px");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
+        `Research layout overflows at ${width}px`);
+      if (process.env.JENNY_SCREENSHOTS) {
+        await page.locator("#research").scrollIntoViewIfNeeded();
+        await page.locator("#research").screenshot({path: join(process.env.JENNY_SCREENSHOTS, `research-${width}.png`)});
+      }
+    }
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.locator("#research-result summary").getByText(/verified references/).first().focus();
+    await page.keyboard.press("Enter");
     await page.locator("#research-result").getByRole("button", {name: /subscriptions\.csv.*row 2/}).first().click();
     await page.locator("#evidence-tree h3").getByText("A", {exact: true}).waitFor();
     await page.getByRole("button", {name: "Trace and review ARR check"}).click();

@@ -765,6 +765,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         public_assets = {"/login": ("login.html", "text/html"), "/login.js": ("login.js", "text/javascript"),
                          "/style.css": ("style.css", "text/css")}
+        if self.path in {"/fonts/geist.woff2", "/fonts/geist-mono.woff2",
+                         "/fonts/newsreader-normal.woff2", "/fonts/newsreader-italic.woff2"}:
+            self.send(200, (ROOT / self.path.lstrip("/")).read_bytes(), "font/woff2")
+            return
         if self.path in public_assets:
             name, mime = public_assets[self.path]
             self.send(200, (ROOT / name).read_bytes(), mime + "; charset=utf-8")

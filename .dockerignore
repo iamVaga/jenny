@@ -34,3 +34,6 @@
 !demo-a.csv
 !demo-b.csv
 !research.py
+!fonts/
+!fonts/*.woff2
+!fonts/*-OFL.txt

@@ -865,8 +865,12 @@ const suggestions = [
 for (const question of suggestions) {
   const button = element("button", question, byId("research-suggestions"));
   button.type = "button";
-  button.className = "secondary";
-  button.onclick = () => { byId("research-question").value = question; };
+  element("span", "↗", button).setAttribute("aria-hidden", "true");
+  button.onclick = () => {
+    const input = byId("research-question");
+    input.value = question;
+    input.focus();
+  };
 }
 
 function researchChart(claim, target) {
@@ -874,7 +878,10 @@ function researchChart(claim, target) {
   const maximum = Math.max(Number(claim.expected), Number(claim.observed));
   if (!(maximum > 0)) return;
   for (const [label, value] of [["Reported ARR", claim.expected], ["Reconstructed ARR", claim.observed]]) {
-    element("p", `${label} · ${formatMoney(value, claim.unit)}`, target);
+    const caption = element("div", undefined, target);
+    caption.className = "research-chart-caption";
+    element("span", label, caption);
+    element("strong", formatMoney(value, claim.unit), caption);
     const track = element("div", undefined, target);
     track.className = "chart-track";
     const bar = element("div", undefined, track);
@@ -886,24 +893,42 @@ function researchChart(claim, target) {
 function renderResearch(data, question) {
   const target = byId("research-result");
   target.replaceChildren();
+  target.className = "research-publication";
   element("h3", question, target);
-  element("p", `${data.status.replaceAll("_", " ")} · ${data.mode} · Snapshot #${data.snapshot} · Cutoff ${data.cutoff}`, target);
+  element("p", `${data.status.replaceAll("_", " ")} · ${data.mode} · Snapshot #${data.snapshot} · Cutoff ${data.cutoff}`, target).className = "research-meta";
   if (data.period_start) element("p", `Period ${data.period_start} through ${data.period_end} (exclusive)`, target);
   if (data.workspace.startsWith("Synthetic ")) element("p", "Fictional financial data for demonstration.", target);
   if (data.top_customers.length) element("p", `Highest recurring-revenue share · ${data.top_customers.join(", ")}`, target);
   if (data.reconstructed_mrr != null) element("p", `Reconstructed MRR · ${formatMoney(data.reconstructed_mrr, data.currency)} · ARR divided by 12`, target);
-  for (const claim of data.claims) {
+  for (const [index, claim] of data.claims.entries()) {
     const card = element("article", undefined, target);
     card.className = "research-finding";
-    element("h4", `${claim.code} · ${claim.title}`, card);
-    element("strong", claim.status.replaceAll("_", " "), card);
+    const heading = element("header", undefined, card);
+    heading.className = "research-finding-heading";
+    element("span", String(index + 1).padStart(2, "0"), heading).className = "research-index";
+    element("h4", claim.title, heading);
+    element("span", claim.code, heading).className = "research-meta";
+    element("strong", claim.status.replaceAll("_", " "), card).className = `research-verdict ${claim.status}`;
     if (claim.observed != null) element("p", `Expected ${claim.expected ?? "unavailable"} · Observed ${claim.observed} ${claim.unit ?? ""}` +
-      (claim.difference == null ? "" : ` · Difference ${claim.difference} ${claim.unit ?? ""}`), card);
+      (claim.difference == null ? "" : ` · Difference ${claim.difference} ${claim.unit ?? ""}`), card).className = "research-figures";
     researchChart(claim, card);
-    if (claim.methodology) element("p", claim.methodology, card);
+    const methodology = claim.methodology ? element("p", claim.methodology, card) : null;
     if (claim.citations.length) {
       const sources = element("details", undefined, card);
-      element("summary", `${claim.citation_count} verified references · ${claim.citations.length} shown`, sources);
+      sources.className = "research-sources";
+      sources.id = `research-sources-${index + 1}`;
+      const summary = element("summary", `${claim.citation_count} verified references · ${claim.citations.length} shown`, sources);
+      if (methodology) {
+        const citation = element("a", `[${index + 1}]`, methodology);
+        citation.className = "research-citation";
+        citation.href = `#${sources.id}`;
+        citation.setAttribute("aria-label", `Show evidence for ${claim.code}`);
+        citation.onclick = event => {
+          event.preventDefault();
+          sources.open = true;
+          summary.focus();
+        };
+      }
       for (const source of claim.citations) {
         const origin = source.original;
         const label = origin ? `${origin.file} · ${origin.worksheet ?? "CSV"} row ${origin.row}` :
@@ -920,6 +945,7 @@ function renderResearch(data, question) {
   }
   if (data.unresolved.length || data.alternatives.length) {
     const limitations = element("section", undefined, target);
+    limitations.classList.add("research-limitations");
     element("h4", "Open questions and alternative explanations", limitations);
     for (const item of data.unresolved) element("p", item, limitations);
     if (data.alternatives.length) {
@@ -939,6 +965,7 @@ function renderResearch(data, question) {
   const steps = element("ol", undefined, trace);
   for (const event of data.events) element("li", `${event.tool.replaceAll("_", " ")} · ${event.status} · +${event.elapsed_ms} ms`, steps);
   const report = element("a", "Download snapshot verification PDF", target);
+  report.className = "research-report-link";
   report.href = `${base}/snapshots/${data.snapshot}/report.pdf`;
 }
 byId("research-cancel").onclick = () => researchRequest?.abort();
