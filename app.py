@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import research
 import hashlib
 import io
 import json
@@ -875,11 +876,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         origin = self.public_origin()
-        if self.headers.get("Host") != urlsplit(origin).netloc or self.headers.get("Origin") not in (None, origin):
+        request_origin = self.headers.get("Origin")
+        proxy_origin = getattr(self.server, "frontend_origin", None)
+        if self.headers.get("Host") != urlsplit(origin).netloc or request_origin not in {None, origin, proxy_origin}:
             self.send(403, {"error": "Use the local application URL."})
             return
         if (self.cookie() is not None or self.path in {"/api/v1/login", "/api/v1/logout"}) and (
-            self.headers.get("Origin") != origin
+            request_origin is None or request_origin not in {origin, proxy_origin}
         ):
             self.send(403, {"error": "Same-origin request required."})
             return
@@ -894,7 +897,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if not self.authenticate():
             return
-        if self.path != "/api/v1/organization" and (self.role == "viewer" or self.role == "reviewer" and self.path not in {
+        if self.path not in {"/api/v1/organization", "/api/v1/research"} and (self.role == "viewer" or self.role == "reviewer" and self.path not in {
             "/api/v1/reviews", "/api/v1/analyst-events", "/api/v1/identity-decisions", "/api/v1/studio"
         }):
             self.send(403, {"error": "This role cannot perform the requested operation."})
@@ -910,9 +913,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(415, {"error": "Expected application/json."})
                 return
             body = json.loads(self.rfile.read(size))
-            if self.path == "/api/v1/organization":
+            if self.path == "/api/v1/research":
+                self.send(200, research.investigate(self.server.store, body, self.allowed))
+            elif self.path == "/api/v1/organization":
                 access = getattr(self.server, "access", None)
-                if not access or self.headers.get("Origin") != origin:
+                if not access or request_origin is None or request_origin not in {origin, proxy_origin}:
                     raise PermissionError("Organization administration requires authenticated same-origin access.")
                 account = access.users[self.actor]
                 self.send(200, organizations.admin(self.server.store, body, self.actor, set(account["workspaces"]),
@@ -1119,6 +1124,9 @@ if __name__ == "__main__":
     if not (args.auth_file or config) and any(os.environ.get(key) for key in ("JENNY_STRIPE_KEY", "JENNY_OPENAI_KEY",
                                "JENNY_ANTHROPIC_KEY", "JENNY_HUBSPOT_TOKEN", "JENNY_SALESFORCE_TOKEN")):
         parser.error("External credentials require --auth-file.")
+    frontend_origin = os.environ.get("JENNY_FRONTEND_ORIGIN")
+    if frontend_origin and (not public_origin or not re.fullmatch(r"https://[a-zA-Z0-9.-]+", frontend_origin)):
+        parser.error("JENNY_FRONTEND_ORIGIN requires a hosted backend and a single HTTPS origin.")
     server = ThreadingHTTPServer((args.bind, args.port), Handler)
     server.store = Store(args.db)
     if not (args.auth_file or config):
@@ -1128,6 +1136,7 @@ if __name__ == "__main__":
                 parser.error("An organization database requires --auth-file.")
     server.access = Access(args.auth_file, config) if args.auth_file or config else None
     server.public_origin = public_origin
+    server.frontend_origin = frontend_origin
 
     def monitor():
         import time

@@ -175,3 +175,7 @@ Follow [INTEGRATIONS_GUIDE.md](INTEGRATIONS_GUIDE.md) for the eight-company
 fixture walkthrough, authorized test-mode setup, local seed approval, and
 integration limitations. CRM polling is read-only and publishes a new
 financial snapshot only after complete provider and billing retrieval.
+
+## INVARIANT Research Lab
+
+For the local Buildathon workflow, see [RESEARCH_LAB.md](RESEARCH_LAB.md) for synthetic fixture setup, verification, architecture and the three-minute demo.

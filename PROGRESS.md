@@ -78,3 +78,7 @@ deployment, evaluation and a three-minute synthetic demo.
 
 Freeze speculative features. Prioritize independently validated customer
 requirements and authorized integration, methodology and security review.
+
+## INVARIANT Research Lab
+
+Added read-only, snapshot-scoped research, deterministic claim gating, a consent-gated optional provider and four fictional research fixtures. See RESEARCH_LAB.md for limits and demo instructions.

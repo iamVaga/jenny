@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node scripts/build-frontend.cjs",
+  "outputDirectory": "public",
+  "rewrites": [
+    {"source": "/api/:path*", "destination": "https://jenny-production-a432fbd6.up.railway.app/api/:path*"},
+    {"source": "/health", "destination": "https://jenny-production-a432fbd6.up.railway.app/health"},
+    {"source": "/", "destination": "https://jenny-production-a432fbd6.up.railway.app/"},
+    {"source": "/login", "destination": "https://jenny-production-a432fbd6.up.railway.app/login"}
+  ]
+}

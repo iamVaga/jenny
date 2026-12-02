@@ -106,6 +106,7 @@ async function run(action) {
 async function list() {
   const history = byId("snapshots");
   const snapshots = await api("/snapshots");
+  populateResearch(snapshots);
   history.replaceChildren();
   for (const row of snapshots) {
     const button = element("button", `#${row.id} · ${row.workspace} · ${row.name}`, history);
@@ -828,3 +829,145 @@ function syncNavigation() {
 window.addEventListener("hashchange", syncNavigation);
 syncNavigation();
 run(list);
+
+let researchRequest;
+let researchSnapshots = [];
+const researchWorkspace = byId("research-workspace");
+const researchSnapshot = byId("research-snapshot");
+
+function selectResearchSnapshots(preferred) {
+  researchSnapshot.replaceChildren();
+  for (const row of researchSnapshots.filter(row => row.workspace === researchWorkspace.value)) {
+    const option = element("option", `#${row.id} · ${row.name}`, researchSnapshot);
+    option.value = row.id;
+  }
+  if (Array.from(researchSnapshot.options).some(option => option.value === preferred)) {
+    researchSnapshot.value = preferred;
+  }
+  byId("research-submit").disabled = !researchSnapshot.value || Boolean(researchRequest);
+}
+function populateResearch(snapshots) {
+  const workspace = researchWorkspace.value;
+  const snapshot = researchSnapshot.value;
+  researchSnapshots = snapshots;
+  researchWorkspace.replaceChildren();
+  const names = [...new Set(snapshots.map(row => row.workspace))];
+  for (const name of names) element("option", name, researchWorkspace);
+  if (names.includes(workspace)) researchWorkspace.value = workspace;
+  else if (names.includes("Synthetic Postman")) researchWorkspace.value = "Synthetic Postman";
+  selectResearchSnapshots(snapshot);
+}
+researchWorkspace.onchange = () => selectResearchSnapshots();
+const suggestions = [
+  "Is the reported ARR accurate?", "Which customers create concentration risk?",
+  "Are contract values consistent with billing?", "Has revenue quality deteriorated?"
+];
+for (const question of suggestions) {
+  const button = element("button", question, byId("research-suggestions"));
+  button.type = "button";
+  button.className = "secondary";
+  button.onclick = () => { byId("research-question").value = question; };
+}
+
+function researchChart(claim, target) {
+  if (claim.code !== "FIN-001" || claim.observed == null || claim.expected == null) return;
+  const maximum = Math.max(Number(claim.expected), Number(claim.observed));
+  if (!(maximum > 0)) return;
+  for (const [label, value] of [["Reported ARR", claim.expected], ["Reconstructed ARR", claim.observed]]) {
+    element("p", `${label} · ${formatMoney(value, claim.unit)}`, target);
+    const track = element("div", undefined, target);
+    track.className = "chart-track";
+    const bar = element("div", undefined, track);
+    bar.className = "chart-bar";
+    bar.style.width = `${Math.max(0, Number(value) / maximum * 100)}%`;
+  }
+}
+
+function renderResearch(data, question) {
+  const target = byId("research-result");
+  target.replaceChildren();
+  element("h3", question, target);
+  element("p", `${data.status.replaceAll("_", " ")} · ${data.mode} · Snapshot #${data.snapshot} · Cutoff ${data.cutoff}`, target);
+  if (data.period_start) element("p", `Period ${data.period_start} through ${data.period_end} (exclusive)`, target);
+  if (data.workspace.startsWith("Synthetic ")) element("p", "Fictional financial data for demonstration.", target);
+  if (data.top_customers.length) element("p", `Highest recurring-revenue share · ${data.top_customers.join(", ")}`, target);
+  if (data.reconstructed_mrr != null) element("p", `Reconstructed MRR · ${formatMoney(data.reconstructed_mrr, data.currency)} · ARR divided by 12`, target);
+  for (const claim of data.claims) {
+    const card = element("article", undefined, target);
+    card.className = "research-finding";
+    element("h4", `${claim.code} · ${claim.title}`, card);
+    element("strong", claim.status.replaceAll("_", " "), card);
+    if (claim.observed != null) element("p", `Expected ${claim.expected ?? "unavailable"} · Observed ${claim.observed} ${claim.unit ?? ""}` +
+      (claim.difference == null ? "" : ` · Difference ${claim.difference} ${claim.unit ?? ""}`), card);
+    researchChart(claim, card);
+    if (claim.methodology) element("p", claim.methodology, card);
+    if (claim.citations.length) {
+      const sources = element("details", undefined, card);
+      element("summary", `${claim.citation_count} verified references · ${claim.citations.length} shown`, sources);
+      for (const source of claim.citations) {
+        const origin = source.original;
+        const label = origin ? `${origin.file} · ${origin.worksheet ?? "CSV"} row ${origin.row}` :
+          source.file ? `${source.file} · row ${source.line} · ${source.label}` : source.label;
+        const button = element("button", label, sources);
+        button.className = "secondary";
+        button.onclick = () => run(async () => {
+          if (current !== data.snapshot) await show(data.snapshot);
+          await explore(source.key);
+          location.hash = "evidence";
+        });
+      }
+    }
+  }
+  if (data.unresolved.length || data.alternatives.length) {
+    const limitations = element("section", undefined, target);
+    element("h4", "Open questions and alternative explanations", limitations);
+    for (const item of data.unresolved) element("p", item, limitations);
+    if (data.alternatives.length) {
+      element("p", "Source availability only. These alternatives still require analyst review.", limitations);
+      const available = Object.assign({}, ...data.alternatives);
+      for (const [title, kinds] of Object.entries(data.alternative_questions)) {
+        const coverage = kinds.map(kind => `${kind}: ${available[kind]?.count ?? "not checked"}`).join(", ");
+        element("p", `${title} · ${coverage}`, limitations);
+      }
+    }
+  }
+  if (data.comparison) element("p", `Prior snapshot #${data.comparison.snapshot} · ${data.comparison.cutoff}`, target);
+  if (data.model_review?.length) element("p", `Model suggested analyst review of ${data.model_review.join(", ")}.`, target);
+  const trace = element("details", undefined, target);
+  element("summary", `Execution timeline · ${data.events.length} tool calls · ${data.elapsed_ms} ms`, trace);
+  element("p", `Research plan: ${data.topics.join(", ") || "no supported topic"} · ${data.retries} follow-up rounds`, trace);
+  const steps = element("ol", undefined, trace);
+  for (const event of data.events) element("li", `${event.tool.replaceAll("_", " ")} · ${event.status} · +${event.elapsed_ms} ms`, steps);
+  const report = element("a", "Download snapshot verification PDF", target);
+  report.href = `${base}/snapshots/${data.snapshot}/report.pdf`;
+}
+byId("research-cancel").onclick = () => researchRequest?.abort();
+byId("research-form").onsubmit = async event => {
+  event.preventDefault();
+  if (researchRequest) return;
+  const controller = new AbortController();
+  researchRequest = controller;
+  const state = byId("research-state");
+  const question = byId("research-question").value;
+  const snapshot = Number(researchSnapshot.value);
+  byId("research-submit").disabled = true;
+  byId("research-cancel").hidden = false;
+  byId("research-result").replaceChildren();
+  state.textContent = "Research running. The execution timeline will appear when the server responds.";
+  try {
+    const response = await fetch(base + "/research", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      signal: controller.signal, body: JSON.stringify({snapshot, question, authorize_model: byId("research-model").checked})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    renderResearch(result, question);
+    state.textContent = result.partial ? "Partial investigation returned." : "Investigation complete.";
+  } catch (error) {
+    state.textContent = error.name === "AbortError" ? "Stopped waiting. Server work may finish within its budget." : error.message;
+  } finally {
+    researchRequest = null;
+    byId("research-submit").disabled = !researchSnapshot.value;
+    byId("research-cancel").hidden = true;
+  }
+};

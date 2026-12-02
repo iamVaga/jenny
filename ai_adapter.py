@@ -28,7 +28,7 @@ PROMPT = (
 )
 
 
-def provider(name):
+def provider(name, prompt=PROMPT, timeout=15):
     prefix = "JENNY_" + name.upper()
     key, model = os.environ.get(prefix + "_KEY"), os.environ.get(prefix + "_MODEL")
     if not key or not model:
@@ -39,15 +39,15 @@ def provider(name):
             request = Request("https://api.openai.com/v1/chat/completions", method="POST", headers={
                 "Authorization": "Bearer " + key, "Content-Type": "application/json",
             }, data=json.dumps(dict(model=model, max_completion_tokens=800, response_format={"type": "json_object"},
-                                    messages=[{"role": "system", "content": PROMPT},
+                                    messages=[{"role": "system", "content": prompt},
                                               {"role": "user", "content": json.dumps(data)}])).encode())
         else:
             request = Request("https://api.anthropic.com/v1/messages", method="POST", headers={
                 "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json",
-            }, data=json.dumps(dict(model=model, max_tokens=800, system=PROMPT,
+            }, data=json.dumps(dict(model=model, max_tokens=800, system=prompt,
                                     messages=[{"role": "user", "content": json.dumps(data)}])).encode())
         try:
-            with build_opener(NoRedirect).open(request, timeout=15) as response:
+            with build_opener(NoRedirect).open(request, timeout=timeout) as response:
                 body = response.read(100_001)
             if len(body) > 100_000:
                 raise ValueError("Oversized provider response")

@@ -74,6 +74,18 @@ async function main() {
         "Mobile overview should not overflow the viewport");
       await page.setViewportSize({width: 1440, height: 900});
     }
+    await page.getByRole("link", {name: "Research Lab"}).click();
+    await page.locator("#research-question").fill("Is the reported ARR accurate?");
+    await page.locator("#research-submit").click();
+    await page.locator("#research-result").getByText(/Expected 3000.00 · Observed 2400.00/).waitFor();
+    await page.locator("#research-result summary").getByText(/tool calls/).click();
+    await page.locator("#research-result").getByText(/run checks · COMPLETE/).waitFor();
+    if (process.env.JENNY_SCREENSHOTS) {
+      await page.locator("#research").screenshot({path: join(process.env.JENNY_SCREENSHOTS, "research-lab.png")});
+    }
+    await page.locator("#research-result summary").getByText(/verified references/).first().click();
+    await page.locator("#research-result").getByRole("button", {name: /subscriptions\.csv.*row 2/}).first().click();
+    await page.locator("#evidence-tree h3").getByText("A", {exact: true}).waitFor();
     await page.getByRole("button", {name: "Trace and review ARR check"}).click();
     await page.locator("#evidence-tree h3").getByText(/Reported.*ARR/).waitFor();
     await page.locator("#evidence-tree").getByLabel("Investigation note or assignee").fill("Verified against the submitted ledger.");
@@ -132,6 +144,10 @@ async function main() {
     await reviewer.getByLabel("Username").fill("reviewer");
     await reviewer.getByLabel("Password").fill(password);
     await Promise.all([reviewer.waitForURL(url + "/"), reviewer.getByRole("button", {name: "Sign in", exact: true}).click()]);
+    const scopedResearch = await reviewContext.request.post(url + "/api/v1/research", {
+      headers: {Origin: url}, data: {snapshot: 1, question: "Verify ARR"}
+    });
+    assert.equal(scopedResearch.status(), 404);
     await reviewer.locator("#snapshots").getByRole("button", {name: /#3/}).click();
     await reviewer.getByRole("button", {name: "Refresh library"}).click();
     await reviewer.getByRole("button", {name: "Approve version"}).click();
@@ -209,6 +225,9 @@ async function main() {
     // Run a second, isolated check of pre-organization endpoint authorization.
     await crmPage.goto(url + "/login");
     assert.equal((await crmFixture.request.get(url + "/api/v1/crm?workspace=CRM%20fixture%20Freshworks")).status(), 401);
+    assert.equal((await crmFixture.request.post(url + "/api/v1/research", {
+      headers: {Origin: url}, data: {snapshot: 1, question: "Verify ARR"}
+    })).status(), 401);
     await crmFixture.close();
     await page.goto(url + "/login");
     await page.getByRole("button", {name: "Sign out"}).click();
@@ -230,3 +249,4 @@ main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
+

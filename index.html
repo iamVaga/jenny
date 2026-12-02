@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JENNY | Revenue verification</title>
+<title>INVARIANT | Financial research</title>
 <link rel="stylesheet" href="/style.css">
 <script defer src="/ui.js"></script>
 </head>
 <body class="app">
 <a href="#main" class="skip-link">Skip to content</a>
 <aside class="sidebar">
-  <a class="brand" href="#overview"><b aria-hidden="true">J</b><span>Jenny</span></a>
+  <a class="brand" href="#overview"><b aria-hidden="true">I</b><span>INVARIANT</span></a>
   <nav aria-label="Workspace">
     <div class="nav-group"><p>Workspace</p>
       <a href="#overview" aria-current="location"><i class="nav-icon nav-overview" aria-hidden="true"></i> Overview</a>
+      <a href="#research"><i class="nav-icon nav-evidence" aria-hidden="true"></i> Research Lab</a>
       <a href="#guided"><i class="nav-icon nav-import" aria-hidden="true"></i> Guided import</a>
       <a href="#data"><i class="nav-icon" aria-hidden="true"></i> Data room</a>
       <a href="#history"><i class="nav-icon nav-history" aria-hidden="true"></i> Snapshot history</a>
@@ -46,6 +47,22 @@
     <div class="actions"><button id="overview-demo" type="button" class="secondary">Explore synthetic data</button><a href="#guided" class="primary button-link">Import data <span aria-hidden="true">↗</span></a></div>
   </header>
   <p id="notice" role="status" aria-live="polite"></p>
+  <section id="research" class="research-lab">
+    <header class="page-intro"><div><h2>Research Lab</h2>
+      <p>Ask a financial question and verify the answer against the selected snapshot.</p></div></header>
+    <form id="research-form">
+      <div class="research-selectors"><label>Workspace<select id="research-workspace" required></select></label>
+      <label>Financial snapshot<select id="research-snapshot" required></select></label></div>
+      <label for="research-question">Research question</label>
+      <textarea id="research-question" required minlength="3" maxlength="1000" rows="3" placeholder="Is the reported ARR accurate?"></textarea>
+      <label><input type="checkbox" id="research-model"> Allow the configured AI provider to receive this question and check metadata</label>
+      <div id="research-suggestions" class="actions"></div>
+      <div class="actions"><button class="primary" id="research-submit">Investigate</button>
+      <button type="button" id="research-cancel" hidden>Stop waiting</button></div>
+    </form>
+    <p id="research-state" role="status" aria-live="polite">Import financial data or load the synthetic research fixtures to begin.</p>
+    <div id="research-result"></div>
+  </section>
   <section class="grid" id="metrics" aria-label="Metrics">
     <div class="metric"><span>Reconstructed ARR</span><strong>—</strong></div>
     <div class="metric"><span>Reconstructed MRR</span><strong>—</strong></div>

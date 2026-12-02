@@ -170,3 +170,15 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; backgr
 .trend-track > .trend-loss { background: #af5d64; }
 .series-mrr > div { background: #6189ae; }
 .series-findings > div { background: #af5d64; }
+
+.research-lab {
+  border: 1px solid var(--line, #d7dfeb);
+  border-radius: 16px;
+  padding: clamp(1rem, 3vw, 2rem);
+  margin-block: 1rem 2rem;
+}
+.research-selectors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.research-lab textarea { width: 100%; min-height: 6rem; resize: vertical; }
+.research-lab .actions { flex-wrap: wrap; margin-block: .75rem; }
+.research-finding { border-top: 1px solid var(--line, #d7dfeb); padding: 1rem 0; }
+.research-finding details button { display: block; margin-block: .35rem; white-space: normal; text-align: left; }
